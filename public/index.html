@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HabitDuel — Dashboard & SQL Viewer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col md:flex-row">
+
+  <!-- Sidebar -->
+  <aside class="w-full md:w-64 bg-slate-950/70 backdrop-blur-xl border-b md:border-b-0 md:border-r border-slate-800/80 p-5 flex flex-col justify-between shrink-0">
+    <div>
+      <div class="flex items-center gap-3 mb-8">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg">
+          <i data-lucide="flame" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-white">HabitDuel</h1>
+          <p class="text-[11px] text-indigo-300 font-medium">FY MCA Full-Stack</p>
+        </div>
+      </div>
+
+      <nav class="space-y-1.5">
+        <button data-tab="dashboard" class="nav-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+        </button>
+        <button data-tab="feed" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i> Check-In Feed
+        </button>
+        <button data-tab="create" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i> Create Challenge
+        </button>
+        <button data-tab="leaderboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="trophy" class="w-4 h-4"></i> Leaderboard
+        </button>
+        <button data-tab="database" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="database" class="w-4 h-4"></i> SQL Database
+        </button>
+      </nav>
+    </div>
+
+    <div class="mt-8 pt-4 border-t border-slate-800/80">
+      <div class="mb-3 px-2">
+        <p class="text-[11px] uppercase tracking-wider text-slate-500">Logged in as</p>
+        <p id="sidebarUser" class="text-sm font-semibold text-white truncate"></p>
+      </div>
+      <button id="logoutBtn" class="w-full flex items-center justify-center gap-2 text-xs text-slate-400 hover:text-rose-400 py-2 rounded-xl hover:bg-rose-500/10 transition">
+        <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Log Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 p-6 md:p-8 overflow-y-auto">
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-indigo-600 text-white px-5 py-3 rounded-xl shadow-2xl text-sm font-medium"></div>
+
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard" class="tab-section space-y-6">
+      <div>
+        <h2 class="text-3xl font-extrabold text-white tracking-tight">Hey, <span id="welcomeName" class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-pink-400"></span>!</h2>
+        <p class="text-sm text-slate-400 mt-1">Stay consistent and climb the leaderboard with your team.</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="glass-card p-5 rounded-2xl"><p class="text-xs text-slate-400 uppercase tracking-wider">Current Streak</p><p class="text-3xl font-extrabold text-amber-400 mt-1"><span id="statStreak">0</span> Days 🔥</p></div>
+        <div class="glass-card p-5 rounded-2xl"><p class="text-xs text-slate-400 uppercase tracking-wider">Total Points</p><p class="text-3xl font-extrabold text-emerald-400 mt-1"><span id="statPoints">0</span> pts</p></div>
+        <div class="glass-card p-5 rounded-2xl"><p class="text-xs text-slate-400 uppercase tracking-wider">Active Challenges</p><p class="text-3xl font-extrabold text-indigo-400 mt-1" id="statChallenges">0</p></div>
+      </div>
+      <div id="challengesGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- FEED -->
+    <section id="tab-feed" class="tab-section hidden space-y-4 max-w-3xl">
+      <h2 class="text-2xl font-extrabold text-white">Daily Check-In Feed</h2>
+      <div id="feedContainer" class="space-y-4"></div>
+    </section>
+
+    <!-- CREATE -->
+    <section id="tab-create" class="tab-section hidden space-y-4 max-w-xl">
+      <h2 class="text-2xl font-extrabold text-white">Create a New Challenge</h2>
+      <form id="createChallengeForm" class="glass-card p-6 rounded-2xl space-y-4">
+        <input id="newTitle" required placeholder="Challenge Title (e.g., Solve 2 DSA Problems)" class="input-field w-full rounded-xl px-4 py-3 text-sm text-white" />
+        <div class="grid grid-cols-2 gap-4">
+          <select id="newCategory" class="input-field rounded-xl px-4 py-3 text-sm text-white">
+            <option>Coding</option><option>Fitness</option><option>Reading</option><option>Wellness</option>
+          </select>
+          <select id="newDuration" class="input-field rounded-xl px-4 py-3 text-sm text-white">
+            <option value="7">7 Days</option><option value="14">14 Days</option><option value="21">21 Days</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white py-3 rounded-xl font-semibold">Save Challenge to SQL</button>
+      </form>
+    </section>
+
+    <!-- LEADERBOARD -->
+    <section id="tab-leaderboard" class="tab-section hidden space-y-6">
+      <h2 class="text-2xl font-extrabold text-white">Live Leaderboard</h2>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div id="leaderboardList" class="glass-card p-6 rounded-2xl space-y-3"></div>
+        <div class="glass-card p-6 rounded-2xl"><canvas id="pointsChart" height="220"></canvas></div>
+      </div>
+    </section>
+
+    <!-- LIVE SQL DATABASE VIEWER -->
+    <section id="tab-database" class="tab-section hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white">Live SQL Database (<span class="text-indigo-400 font-mono text-lg">habitduel.db</span>)</h2>
+          <p class="text-sm text-slate-400 mt-1">Real-time view of all SQLite tables stored on the server.</p>
+        </div>
+        <button onclick="loadDatabaseView()" class="bg-slate-800 hover:bg-indigo-600 text-white text-xs font-semibold px-4 py-2 rounded-xl flex items-center gap-2 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Tables
+        </button>
+      </div>
+
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-800/80 font-mono text-xs text-indigo-300">TABLE: users</div>
+        <div class="overflow-x-auto"><table class="sql-table w-full" id="sqlUsersTable"></table></div>
+      </div>
+
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-800/80 font-mono text-xs text-emerald-300">TABLE: challenges</div>
+        <div class="overflow-x-auto"><table class="sql-table w-full" id="sqlChallengesTable"></table></div>
+      </div>
+
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-800/80 font-mono text-xs text-pink-300">TABLE: feed</div>
+        <div class="overflow-x-auto"><table class="sql-table w-full" id="sqlFeedTable"></table></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
