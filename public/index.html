@@ -21,7 +21,7 @@
         </div>
         <div>
           <h1 class="text-xl font-extrabold tracking-tight text-white">HabitDuel</h1>
-          <p class="text-[11px] text-indigo-300 font-medium">FY MCA Full-Stack</p>
+          <p class="text-[11px] text-indigo-300 font-medium">Build habits together</p>
         </div>
       </div>
 
@@ -38,8 +38,11 @@
         <button data-tab="leaderboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
           <i data-lucide="trophy" class="w-4 h-4"></i> Leaderboard
         </button>
-        <button data-tab="database" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
-          <i data-lucide="database" class="w-4 h-4"></i> SQL Database
+        <button data-tab="friends" class="nav-btn w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3">
+            <i data-lucide="message-circle" class="w-4 h-4"></i> Friends &amp; Chat
+          </span>
+          <span id="friendsNavBadge" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center shadow-sm shadow-rose-500/40">0</span>
         </button>
       </nav>
     </div>
@@ -61,6 +64,32 @@
 
     <!-- DASHBOARD -->
     <section id="tab-dashboard" class="tab-section space-y-6">
+      <!-- Dismissible Invite Code Banner (shown after creating a challenge) -->
+      <div id="inviteBanner" class="hidden glass-card p-4 sm:p-5 rounded-2xl border border-indigo-500/40 bg-indigo-500/10 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-indigo-500/20 flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-5 h-5 text-indigo-300"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-white truncate">Challenge created! Share your invite code</p>
+            <p class="text-xs text-slate-300 truncate">
+              <span id="inviteBannerTitle" class="font-medium text-indigo-200"></span>
+              <span class="mx-1.5 text-slate-500">•</span>
+              Code: <span id="inviteBannerCode" class="font-mono font-bold tracking-wider text-amber-300 text-sm"></span>
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="copyInviteBtn" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span id="copyInviteLabel">Copy Code</span>
+          </button>
+          <button id="dismissInviteBtn" type="button" aria-label="Dismiss banner" class="text-slate-400 hover:text-white p-2 rounded-xl hover:bg-slate-800/70 transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
       <div>
         <h2 class="text-3xl font-extrabold text-white tracking-tight">Hey, <span id="welcomeName" class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-pink-400"></span>!</h2>
         <p class="text-sm text-slate-400 mt-1">Stay consistent and climb the leaderboard with your team.</p>
@@ -70,69 +99,283 @@
         <div class="glass-card p-5 rounded-2xl"><p class="text-xs text-slate-400 uppercase tracking-wider">Total Points</p><p class="text-3xl font-extrabold text-emerald-400 mt-1"><span id="statPoints">0</span> pts</p></div>
         <div class="glass-card p-5 rounded-2xl"><p class="text-xs text-slate-400 uppercase tracking-wider">Active Challenges</p><p class="text-3xl font-extrabold text-indigo-400 mt-1" id="statChallenges">0</p></div>
       </div>
-      <div id="challengesGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+      <!-- My Challenges -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            My Challenges
+            <span id="myChallengesCount" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">0</span>
+          </h3>
+        </div>
+        <div id="myChallengesGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- Joined Challenges -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            Joined Challenges
+            <span id="joinedChallengesCount" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">0</span>
+          </h3>
+        </div>
+        <div id="joinedChallengesGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </div>
     </section>
 
     <!-- FEED -->
-    <section id="tab-feed" class="tab-section hidden space-y-4 max-w-3xl">
-      <h2 class="text-2xl font-extrabold text-white">Daily Check-In Feed</h2>
-      <div id="feedContainer" class="space-y-4"></div>
+    <section id="tab-feed" class="tab-section hidden space-y-4 lg:h-[calc(100vh-3rem)] lg:flex-col lg:overflow-hidden">
+      <div class="shrink-0 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <h2 class="text-2xl font-extrabold text-white">Daily Check-In Feed</h2>
+          <button id="refreshFeedBtn" type="button" onclick="refreshFeed(this)" class="bg-slate-800 hover:bg-indigo-600 text-white text-xs font-semibold px-4 py-2 rounded-xl flex items-center gap-2 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+          </button>
+        </div>
+        <div id="feedFilterBar" class="flex flex-wrap items-center gap-2"></div>
+      </div>
+
+      <div id="feedContainer" class="flex-1 space-y-5 lg:min-h-0 lg:overflow-y-auto lg:pr-2 custom-scrollbar"></div>
     </section>
 
-    <!-- CREATE -->
-    <section id="tab-create" class="tab-section hidden space-y-4 max-w-xl">
-      <h2 class="text-2xl font-extrabold text-white">Create a New Challenge</h2>
-      <form id="createChallengeForm" class="glass-card p-6 rounded-2xl space-y-4">
-        <input id="newTitle" required placeholder="Challenge Title (e.g., Solve 2 DSA Problems)" class="input-field w-full rounded-xl px-4 py-3 text-sm text-white" />
-        <div class="grid grid-cols-2 gap-4">
-          <select id="newCategory" class="input-field rounded-xl px-4 py-3 text-sm text-white">
-            <option>Coding</option><option>Fitness</option><option>Reading</option><option>Wellness</option>
-          </select>
-          <select id="newDuration" class="input-field rounded-xl px-4 py-3 text-sm text-white">
-            <option value="7">7 Days</option><option value="14">14 Days</option><option value="21">21 Days</option>
-          </select>
-        </div>
-        <button type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white py-3 rounded-xl font-semibold">Save Challenge to SQL</button>
-      </form>
+    <!-- CREATE & JOIN -->
+    <section id="tab-create" class="tab-section hidden space-y-6 max-w-5xl">
+      <div>
+        <h2 class="text-2xl font-extrabold text-white">Create or Join a Challenge</h2>
+        <p class="text-sm text-slate-400 mt-1">Launch your own habit duel or join a friend using their invite code.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
+        <!-- Create a New Challenge Card -->
+        <form id="createChallengeForm" class="glass-card p-6 rounded-2xl space-y-5 lg:col-span-3">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-400"></i>
+            Create a New Challenge
+          </h3>
+
+          <div>
+            <label for="newTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-1.5">Challenge Title</label>
+            <input id="newTitle" type="text" required placeholder="e.g., Solve 2 DSA Problems Daily" class="input-field w-full rounded-xl px-4 py-3 text-sm text-white" />
+          </div>
+
+          <div>
+            <label for="newDescription" class="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-1.5">Description (Optional)</label>
+            <textarea id="newDescription" rows="2" placeholder="e.g., Minimum 1 hour coding before midnight" class="input-field w-full rounded-xl px-4 py-2.5 text-sm text-white resize-none"></textarea>
+          </div>
+
+          <div>
+            <label for="newCategory" class="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-1.5">Category</label>
+            <input id="newCategory" type="text" required maxlength="50" placeholder="e.g., Coding, Guitar, Journaling" class="input-field w-full rounded-xl px-4 py-3 text-sm text-white" />
+            <div class="flex flex-wrap gap-2 mt-2.5">
+              <button type="button" data-category="Coding" class="category-chip chip-btn text-xs font-medium px-3 py-1 rounded-full">Coding</button>
+              <button type="button" data-category="Fitness" class="category-chip chip-btn text-xs font-medium px-3 py-1 rounded-full">Fitness</button>
+              <button type="button" data-category="Reading" class="category-chip chip-btn text-xs font-medium px-3 py-1 rounded-full">Reading</button>
+              <button type="button" data-category="Wellness" class="category-chip chip-btn text-xs font-medium px-3 py-1 rounded-full">Wellness</button>
+              <button type="button" data-category="Study" class="category-chip chip-btn text-xs font-medium px-3 py-1 rounded-full">Study</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">Duration</label>
+            <div class="flex flex-wrap gap-2" id="durationPills">
+              <button type="button" data-duration="7" class="duration-pill active text-xs font-semibold px-3.5 py-2 rounded-xl cursor-pointer">7 Days</button>
+              <button type="button" data-duration="14" class="duration-pill text-xs font-semibold px-3.5 py-2 rounded-xl cursor-pointer">14 Days</button>
+              <button type="button" data-duration="21" class="duration-pill text-xs font-semibold px-3.5 py-2 rounded-xl cursor-pointer">21 Days</button>
+              <button type="button" data-duration="30" class="duration-pill text-xs font-semibold px-3.5 py-2 rounded-xl cursor-pointer">30 Days</button>
+              <button type="button" data-duration="custom" class="duration-pill text-xs font-semibold px-3.5 py-2 rounded-xl cursor-pointer">Custom</button>
+            </div>
+            <div id="customDurationWrap" class="hidden mt-3">
+              <input id="customDuration" type="number" min="1" max="365" placeholder="Enter number of days (1–365)" class="input-field w-full rounded-xl px-4 py-2.5 text-sm text-white" />
+            </div>
+          </div>
+
+          <p id="createError" class="text-xs text-rose-400 hidden"></p>
+
+          <button type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white py-3 rounded-xl font-semibold shadow-lg shadow-indigo-500/20 transition">
+            Create Challenge
+          </button>
+        </form>
+
+        <!-- Join by Invite Code Card -->
+        <form id="joinChallengeForm" class="glass-card p-6 rounded-2xl space-y-4 lg:col-span-2">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="ticket" class="w-5 h-5 text-emerald-400"></i>
+            Join by Invite Code
+          </h3>
+          <p class="text-xs text-slate-400 leading-relaxed">Have a code from a friend? Enter it below to join their challenge and appear in your Joined Challenges section.</p>
+
+          <div>
+            <label for="joinCode" class="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-1.5">Invite Code</label>
+            <input id="joinCode" type="text" required maxlength="20" placeholder="CODE26" class="input-field w-full rounded-xl px-4 py-3 text-sm font-mono uppercase tracking-widest text-white" />
+          </div>
+
+          <p id="joinMessage" class="text-xs hidden"></p>
+
+          <button type="submit" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white py-3 rounded-xl font-semibold shadow-lg shadow-emerald-500/20 transition">
+            Join Challenge
+          </button>
+        </form>
+      </div>
     </section>
 
     <!-- LEADERBOARD -->
     <section id="tab-leaderboard" class="tab-section hidden space-y-6">
-      <h2 class="text-2xl font-extrabold text-white">Live Leaderboard</h2>
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <h2 class="text-2xl font-extrabold text-white">Live Leaderboard</h2>
+        <div class="flex flex-wrap items-center gap-3">
+          <div id="leaderboardToggle" class="inline-flex items-center p-1 rounded-xl bg-slate-900/80 border border-slate-800/80">
+            <button type="button" data-scope="global" class="lb-scope-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-sm">Global</button>
+            <button type="button" data-scope="friends" class="lb-scope-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">Friends Only</button>
+          </div>
+          <button id="refreshLeaderboardBtn" type="button" onclick="refreshLeaderboard(this)" class="bg-slate-800 hover:bg-indigo-600 text-white text-xs font-semibold px-4 py-2 rounded-xl flex items-center gap-2 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+          </button>
+        </div>
+      </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div id="leaderboardList" class="glass-card p-6 rounded-2xl space-y-3"></div>
         <div class="glass-card p-6 rounded-2xl"><canvas id="pointsChart" height="220"></canvas></div>
       </div>
     </section>
 
-    <!-- LIVE SQL DATABASE VIEWER -->
-    <section id="tab-database" class="tab-section hidden space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 class="text-2xl font-extrabold text-white">Live SQL Database (<span class="text-indigo-400 font-mono text-lg">habitduel.db</span>)</h2>
-          <p class="text-sm text-slate-400 mt-1">Real-time view of all SQLite tables stored on the server.</p>
+    <!-- FRIENDS & CHAT -->
+    <section id="tab-friends" class="tab-section hidden space-y-6">
+      <div>
+        <h2 class="text-2xl font-extrabold text-white">Friends &amp; Chat</h2>
+        <p class="text-sm text-slate-400 mt-1">Add friends by email, message 1-on-1, and share challenge invites right in chat.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Column: Add Friend, Pending Requests, Friends List -->
+        <div class="lg:col-span-5 space-y-5">
+          <!-- Add Friend by Email Card -->
+          <form id="addFriendForm" class="glass-card p-5 rounded-2xl space-y-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="user-plus" class="w-4 h-4 text-indigo-400"></i>
+              Add Friend by Email
+            </h3>
+            <div class="flex gap-2">
+              <input id="friendEmailInput" type="email" required placeholder="friend@example.com" class="input-field flex-1 min-w-0 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+              <button type="submit" class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shrink-0 transition">
+                Send Request
+              </button>
+            </div>
+            <p id="friendRequestMsg" class="text-xs hidden"></p>
+          </form>
+
+          <!-- Pending Requests -->
+          <div class="glass-card p-5 rounded-2xl space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
+                Pending Requests
+              </h3>
+              <span id="pendingRequestsCount" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">0</span>
+            </div>
+            <div id="pendingRequestsList" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Your Friends -->
+          <div class="glass-card p-5 rounded-2xl space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i>
+                Your Friends
+              </h3>
+              <span id="friendsListCount" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">0</span>
+            </div>
+            <div id="friendsList" class="space-y-2"></div>
+          </div>
         </div>
-        <button onclick="loadDatabaseView()" class="bg-slate-800 hover:bg-indigo-600 text-white text-xs font-semibold px-4 py-2 rounded-xl flex items-center gap-2 transition">
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Tables
-        </button>
-      </div>
 
-      <div class="glass-card rounded-2xl overflow-hidden">
-        <div class="px-5 py-3 border-b border-slate-800/80 font-mono text-xs text-indigo-300">TABLE: users</div>
-        <div class="overflow-x-auto"><table class="sql-table w-full" id="sqlUsersTable"></table></div>
-      </div>
+        <!-- Right Column: 1-on-1 Chat Panel -->
+        <div class="lg:col-span-7 glass-card rounded-2xl flex flex-col h-[600px] overflow-hidden relative">
+          <!-- Empty State -->
+          <div id="chatEmptyState" class="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3">
+            <div class="w-14 h-14 rounded-2xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-indigo-400">
+              <i data-lucide="message-circle" class="w-7 h-7"></i>
+            </div>
+            <p class="text-base font-bold text-white">Select a friend to start chatting</p>
+            <p class="text-xs text-slate-400 max-w-xs">Send a message, cheer them on, or share a challenge invite code directly in the thread.</p>
+          </div>
 
-      <div class="glass-card rounded-2xl overflow-hidden">
-        <div class="px-5 py-3 border-b border-slate-800/80 font-mono text-xs text-emerald-300">TABLE: challenges</div>
-        <div class="overflow-x-auto"><table class="sql-table w-full" id="sqlChallengesTable"></table></div>
-      </div>
+          <!-- Active Chat View -->
+          <div id="chatActiveView" class="hidden flex-1 flex flex-col h-full min-h-0">
+            <!-- Chat Header -->
+            <div class="px-5 py-3.5 border-b border-slate-800/80 bg-slate-950/40 flex items-center justify-between gap-3 shrink-0">
+              <div class="flex items-center gap-3 min-w-0">
+                <div id="chatFriendAvatar" class="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-white shrink-0"></div>
+                <div class="min-w-0">
+                  <p id="chatFriendName" class="text-sm font-bold text-white truncate"></p>
+                  <p id="chatFriendMeta" class="text-[11px] text-slate-400 truncate"></p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="chatRefreshBtn" type="button" title="Refresh messages" aria-label="Refresh messages" class="text-slate-400 hover:text-indigo-300 hover:bg-indigo-500/10 p-2 rounded-xl transition">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+                <button id="chatUnfriendBtn" type="button" title="Unfriend" aria-label="Unfriend" class="text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 p-2 rounded-xl transition">
+                  <i data-lucide="user-minus" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
 
-      <div class="glass-card rounded-2xl overflow-hidden">
-        <div class="px-5 py-3 border-b border-slate-800/80 font-mono text-xs text-pink-300">TABLE: feed</div>
-        <div class="overflow-x-auto"><table class="sql-table w-full" id="sqlFeedTable"></table></div>
+            <!-- Scrollable Message Thread -->
+            <div id="chatMessages" class="chat-scroll flex-1 overflow-y-auto p-5 space-y-3 min-h-0"></div>
+
+            <!-- Challenge Invite Popover -->
+            <div id="invitePopover" class="hidden absolute bottom-[74px] left-4 right-4 sm:right-auto sm:w-80 glass-card rounded-2xl border border-indigo-500/30 bg-slate-950/95 p-3.5 shadow-2xl z-20 space-y-2">
+              <div class="flex items-center justify-between px-1">
+                <p class="text-xs font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-1.5">
+                  <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+                  Share Challenge Invite
+                </p>
+                <button id="closeInvitePopoverBtn" type="button" class="text-slate-400 hover:text-white p-0.5 rounded">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div id="invitePopoverList" class="max-h-48 overflow-y-auto space-y-1.5 chat-scroll"></div>
+            </div>
+
+            <!-- Message Composer -->
+            <form id="chatForm" class="p-3.5 border-t border-slate-800/80 bg-slate-950/40 flex items-center gap-2 shrink-0">
+              <button id="toggleInvitePopoverBtn" type="button" title="Share challenge invite" aria-label="Share challenge invite" class="bg-slate-800/80 hover:bg-indigo-600/30 text-indigo-300 border border-slate-700/60 hover:border-indigo-500/40 p-2.5 rounded-xl shrink-0 transition">
+                <i data-lucide="flame" class="w-4 h-4"></i>
+              </button>
+              <input id="chatMessageInput" type="text" maxlength="1000" placeholder="Type a message..." autocomplete="off" class="input-field flex-1 min-w-0 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <button type="submit" title="Send message" aria-label="Send message" class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white p-2.5 px-4 rounded-xl shrink-0 flex items-center gap-1.5 text-xs font-semibold transition">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Send</span>
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
     </section>
   </main>
+
+  <!-- Reusable Confirmation Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div id="confirmModalCard" class="glass-card modal-enter w-full max-w-sm rounded-2xl p-6 space-y-5 border border-slate-700/60 shadow-2xl">
+      <div class="flex items-start gap-3.5">
+        <div id="confirmModalIconWrap" class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-rose-500/15 text-rose-400 border border-rose-500/30">
+          <i id="confirmModalIcon" data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h3 id="confirmModalTitle" class="text-lg font-bold text-white leading-snug">Confirm Action</h3>
+          <p id="confirmModalMessage" class="text-sm text-slate-300 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button id="confirmModalCancel" type="button" class="bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 px-4 py-2.5 rounded-xl text-sm font-medium transition">
+          Cancel
+        </button>
+        <button id="confirmModalAccept" type="button" class="bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-500/20 px-4 py-2.5 rounded-xl text-sm font-semibold transition">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>
