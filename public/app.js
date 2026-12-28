@@ -1078,6 +1078,20 @@ if (!currentUser || !currentUser.id) {
     }
   }
 
+  window.refreshChallenges = async (btn) => {
+    const icon = btn ? btn.querySelector("svg, i") : null;
+    if (btn) btn.disabled = true;
+    if (icon) icon.classList.add("animate-spin");
+    const minSpin = new Promise((resolve) => setTimeout(resolve, 300));
+    try {
+      await Promise.all([fetchState(), minSpin]);
+    } finally {
+      if (btn) btn.disabled = false;
+      const latestIcon = btn ? btn.querySelector("svg, i") : null;
+      if (latestIcon) latestIcon.classList.remove("animate-spin");
+    }
+  };
+
   window.checkIn = async (challenge_id, btn) => {
     if (btn) {
       btn.disabled = true;
@@ -1158,12 +1172,26 @@ if (!currentUser || !currentUser.id) {
   window.deleteChallenge = async (id) => {
     const ch = appData.challenges.find((c) => Number(c.id) === Number(id));
     const title = ch ? ch.title : "this challenge";
-    const confirmed = await showConfirmModal({
-      title: "Delete Challenge?",
-      message: `Delete "${title}"? This will remove it for everyone who joined.`,
-      confirmText: "Delete",
-      variant: "danger"
-    });
+    const otherParticipantsCount = (appData.challenge_members || []).filter(
+      (m) => Number(m.challenge_id) === Number(id) && Number(m.user_id) !== Number(currentUser.id)
+    ).length;
+
+    const confirmed = await showConfirmModal(
+      otherParticipantsCount > 0
+        ? {
+            title: "Remove Challenge?",
+            message:
+              "Remove this challenge from your dashboard? Friends who joined will keep their challenge and progress.",
+            confirmText: "Remove for Me",
+            variant: "default"
+          }
+        : {
+            title: "Delete Challenge?",
+            message: `Delete "${title}"?`,
+            confirmText: "Delete",
+            variant: "danger"
+          }
+    );
     if (!confirmed) return;
 
     try {
@@ -1175,7 +1203,7 @@ if (!currentUser || !currentUser.id) {
         showToast(data.error || "Could not delete challenge.");
         return;
       }
-      showToast("Challenge deleted.");
+      showToast(data.message || "Challenge deleted.");
       await fetchState();
     } catch (err) {
       showToast("Network error while deleting challenge.");

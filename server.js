@@ -849,8 +849,9 @@ app.post("/api/challenges/join", async (req, res) => {
   }
 });
 
-// DELETE CHALLENGE (creator only)
+// DELETE CHALLENGE (creator only — transfers ownership if other members have joined)
 app.delete("/api/challenges/:id", async (req, res) => {
+  const conn = await pool.getConnection();
   try {
     const challengeId = Number(req.params.id);
     const userId = Number((req.body && req.body.user_id) || req.query.user_id);
@@ -862,23 +863,60 @@ app.delete("/api/challenges/:id", async (req, res) => {
       return res.status(400).json({ error: "A valid user_id is required." });
     }
 
-    const [rows] = await pool.execute(
-      "SELECT id, created_by FROM challenges WHERE id = ?",
+    await conn.beginTransaction();
+
+    const [rows] = await conn.execute(
+      "SELECT id, created_by FROM challenges WHERE id = ? FOR UPDATE",
       [challengeId]
     );
     if (rows.length === 0) {
+      await conn.rollback();
       return res.status(404).json({ error: "Challenge not found." });
     }
 
     if (Number(rows[0].created_by) !== userId) {
+      await conn.rollback();
       return res.status(403).json({ error: "Only the creator can delete this challenge." });
     }
 
-    await pool.execute("DELETE FROM challenges WHERE id = ?", [challengeId]);
-    return res.json({ success: true });
+    const [otherMembers] = await conn.execute(
+      `SELECT user_id FROM challenge_members
+       WHERE challenge_id = ? AND user_id != ?
+       ORDER BY joined_at ASC, id ASC`,
+      [challengeId, userId]
+    );
+
+    if (otherMembers.length > 0) {
+      const nextOwnerId = otherMembers[0].user_id;
+      await conn.execute(
+        "DELETE FROM challenge_members WHERE challenge_id = ? AND user_id = ?",
+        [challengeId, userId]
+      );
+      await conn.execute(
+        "UPDATE challenges SET created_by = ? WHERE id = ?",
+        [nextOwnerId, challengeId]
+      );
+      await conn.commit();
+      return res.json({
+        success: true,
+        mode: "left",
+        message: "Removed from your dashboard. Friends who joined can continue!"
+      });
+    }
+
+    await conn.execute("DELETE FROM challenges WHERE id = ?", [challengeId]);
+    await conn.commit();
+    return res.json({
+      success: true,
+      mode: "deleted",
+      message: "Challenge deleted."
+    });
   } catch (err) {
+    await conn.rollback();
     console.error("Delete challenge error:", err.message);
     return res.status(500).json({ error: "Failed to delete challenge." });
+  } finally {
+    conn.release();
   }
 });
 
