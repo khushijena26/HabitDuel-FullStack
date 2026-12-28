@@ -81,7 +81,8 @@ async function initDatabase() {
     host: DB_HOST,
     port: DB_PORT,
     user: DB_USER,
-    password: DB_PASSWORD
+    password: DB_PASSWORD,
+    allowPublicKeyRetrieval: true
   });
 
   try {
@@ -101,7 +102,8 @@ async function initDatabase() {
     database: DB_NAME,
     waitForConnections: true,
     connectionLimit: 10,
-    queueLimit: 0
+    queueLimit: 0,
+    allowPublicKeyRetrieval: true
   });
 
   // 3. Create schema tables (NO seed data)
